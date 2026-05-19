@@ -94,10 +94,25 @@
       border-bottom: 1px solid var(--border);
       padding: 0.8rem 2rem;
       display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
     }
-    .topbar-left { font-size: 0.78rem; color: var(--muted); }
+    .menu-toggle {
+      display: none;
+      width: 38px; height: 38px;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      font-size: 1.2rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+    }
+    .topbar-left { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 0.6rem; }
     .topbar-left b { color: var(--cyan); font-weight: 600; }
-    .tag-row { display: flex; gap: 6px; }
+    .tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
     .tag {
       padding: 0.2rem 0.7rem; border-radius: 20px; font-size: 0.68rem; font-weight: 600;
       letter-spacing: 0.04em;
@@ -279,6 +294,47 @@
     }
     iframe { display:block; width:100%; height:480px; border:none; }
 
+    .sidebar { transform: translateX(0); transition: transform 0.25s ease; }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-backdrop { display: none; }
+
+    @media (max-width: 992px) {
+      .sidebar {
+        position: fixed; top: 0; left: 0;
+        width: min(320px, 100%);
+        height: 100%;
+        transform: translateX(-100%);
+        box-shadow: 20px 0 40px rgba(0,0,0,0.35);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,0.35);
+        z-index: 250;
+      }
+      .sidebar.open + .sidebar-backdrop { display: block; }
+      .main { margin-left: 0; }
+      .topbar { padding: 0.85rem 1rem; }
+      .topbar-left { width: 100%; }
+      .tag-row { justify-content: flex-end; width: 100%; }
+      .content { padding: 1.5rem 1rem; }
+      .code-wrap pre { padding: 1rem; }
+      .anno-table, .rtable { width: 100%; }
+      .anno-code-cell, .anno-comment-cell {
+        display: block;
+        width: 100%;
+        border-right: none;
+      }
+      .anno-table tr:hover { background: transparent; }
+      .anno-section-row td { display: block; width: 100%; border-right: none; }
+      .rtable th, .rtable td { padding: 0.65rem 0.75rem; }
+      .step-card { flex-direction: column; }
+      .nav-btns { flex-direction: column; }
+      .btn-p, .btn-n { width: 100%; }
+      .menu-toggle { display: inline-flex; }
+    }
+
     ::-webkit-scrollbar { width:5px; height:5px; }
     ::-webkit-scrollbar-track { background:transparent; }
     ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
@@ -287,7 +343,7 @@
 <body>
 
 <!-- ═══ SIDEBAR ═══ -->
-<aside class="sidebar">
+<aside class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <div class="logo-icon">Go<br>SQL</div>
     <div class="logo-text">
@@ -316,10 +372,12 @@
     <button class="nav-item" onclick="go(9)"><span class="nav-badge">10</span>Preview Tampilan</button>
   </div>
 </aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMenu()"></div>
 
 <!-- ═══ MAIN ═══ -->
 <div class="main">
   <div class="topbar">
+    <button class="menu-toggle" id="menuToggle" onclick="toggleMenu()" aria-label="Toggle navigation">☰</button>
     <div class="topbar-left">Tutorial / <b id="sec-label">Pengenalan & Setup</b></div>
     <div class="tag-row">
       <span class="tag tag-go">Go 1.21+</span>
@@ -1230,10 +1288,21 @@ function go(i) {
   document.getElementById('btnP').disabled = i===0;
   document.getElementById('btnN').disabled = i===secs.length-1;
   window.scrollTo({top:0,behavior:'smooth'});
+  closeMenu();
   hljs.highlightAll();
 }
 function next() { if(cur<secs.length-1) go(cur+1); }
 function prev() { if(cur>0) go(cur-1); }
+
+function toggleMenu() {
+  const sidebar = document.getElementById('sidebar');
+  sidebar.classList.toggle('open');
+}
+
+function closeMenu() {
+  const sidebar = document.getElementById('sidebar');
+  sidebar.classList.remove('open');
+}
 
 // Copy normal code block
 function cp(btn) {
