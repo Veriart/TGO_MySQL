@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutorial CRUD Go + MySQL + Bootstrap</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #0A0E17;
+      --surface:   #111827;
+      --surface2:  #1A2235;
+      --border:    #1F2D45;
+      --border2:   #2A3D5A;
+      --text:      #E2EBF8;
+      --muted:     #5B7494;
+      --muted2:    #8BA5C4;
+      --blue:      #3B82F6;
+      --cyan:      #06B6D4;
+      --green:     #10B981;
+      --orange:    #F59E0B;
+      --red:       #EF4444;
+      --purple:    #8B5CF6;
+      --mysql:     #F05A28;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      position: fixed; top: 0; left: 0;
+      width: 270px; height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto; z-index: 200;
+      display: flex; flex-direction: column;
+    }
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 12px;
+      padding: 1.2rem 1.4rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0;
+      background: var(--surface); z-index: 1;
+    }
+    .logo-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--mysql) 0%, #FF8C42 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700; font-size: 11px; color: #fff;
+      flex-shrink: 0;
+    }
+    .logo-text strong { display: block; font-size: 0.88rem; font-weight: 700; }
+    .logo-text small { font-size: 0.68rem; color: var(--muted); }
+
+    .nav-group { padding: 1rem 1rem 0.25rem; }
+    .nav-group-label {
+      font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--muted);
+      padding: 0 0.5rem; margin-bottom: 0.4rem;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0.42rem 0.6rem; border-radius: 8px;
+      font-size: 0.8rem; color: var(--muted2);
+      cursor: pointer; transition: all 0.15s;
+      border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: rgba(59,130,246,0.08); color: var(--blue); }
+    .nav-item.active { background: rgba(59,130,246,0.12); color: #60A5FA; font-weight: 600; }
+    .nav-badge {
+      min-width: 22px; height: 22px; border-radius: 6px;
+      background: var(--border); font-size: 0.65rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: all 0.15s;
+    }
+    .nav-item.active .nav-badge { background: var(--blue); color: #fff; }
+
+    /* ─── MAIN ─── */
+    .main { margin-left: 270px; min-height: 100vh; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,14,23,0.9); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.8rem 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar-left { font-size: 0.78rem; color: var(--muted); }
+    .topbar-left b { color: var(--cyan); font-weight: 600; }
+    .tag-row { display: flex; gap: 6px; }
+    .tag {
+      padding: 0.2rem 0.7rem; border-radius: 20px; font-size: 0.68rem; font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .tag-go { background: rgba(6,182,212,0.12); color: var(--cyan); border: 1px solid rgba(6,182,212,0.25); }
+    .tag-mysql { background: rgba(240,90,40,0.12); color: var(--mysql); border: 1px solid rgba(240,90,40,0.25); }
+    .tag-bs { background: rgba(139,92,246,0.12); color: var(--purple); border: 1px solid rgba(139,92,246,0.25); }
+
+    /* ─── CONTENT ─── */
+    .content { padding: 2rem 2.5rem; max-width: 920px; }
+
+    .section { display: none; animation: fadeUp 0.25s ease; }
+    .section.active { display: block; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
+
+    /* ─── PROGRESS ─── */
+    .prog-bar { display: flex; gap: 3px; margin-bottom: 2rem; }
+    .prog-seg {
+      flex: 1; height: 3px; border-radius: 2px;
+      background: var(--border); transition: background 0.3s;
+    }
+    .prog-seg.done { background: var(--green); }
+    .prog-seg.active { background: var(--blue); }
+
+    /* ─── HEADINGS ─── */
+    .sec-title { font-size: 1.65rem; font-weight: 800; margin-bottom: 0.3rem; }
+    .sec-title .hl { color: var(--cyan); }
+    .sec-sub { font-size: 0.85rem; color: var(--muted2); margin-bottom: 1.75rem; }
+
+    h3.sub { font-size: 0.95rem; font-weight: 700; margin: 1.75rem 0 0.75rem; color: var(--text); }
+
+    /* ─── CODE BLOCK ─── */
+    .code-wrap {
+      background: #0D1117;
+      border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+      margin: 1rem 0;
+    }
+    .code-head {
+      background: var(--surface2);
+      padding: 0.55rem 1rem;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .code-fname {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem; color: var(--muted2);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .copy-btn {
+      font-size: 0.68rem; padding: 0.18rem 0.55rem;
+      background: var(--border); border: none; color: var(--muted2);
+      border-radius: 4px; cursor: pointer; transition: all 0.15s;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600;
+    }
+    .copy-btn:hover { background: var(--blue); color: #fff; }
+    .code-wrap pre { margin: 0; padding: 1.25rem 1.5rem; overflow-x: auto; }
+    .code-wrap code { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; line-height: 1.75; }
+
+    /* ─── ANNOTATED CODE ─── */
+    /* Each annotated block = side-by-side code + comment */
+    .anno-block {
+      background: #0D1117;
+      border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+      margin: 1rem 0;
+    }
+    .anno-head {
+      background: var(--surface2);
+      padding: 0.55rem 1rem;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .anno-head .code-fname { font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--muted2); display:flex; align-items:center; gap:6px; }
+    .anno-table { width:100%; border-collapse:collapse; }
+    .anno-table tr { border-bottom: 1px solid rgba(31,45,69,0.6); }
+    .anno-table tr:last-child { border-bottom:none; }
+    .anno-table tr:hover { background: rgba(59,130,246,0.04); }
+    .anno-table td { vertical-align: top; padding: 0; }
+    .anno-code-cell {
+      padding: 0.55rem 1.25rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.77rem; line-height: 1.6;
+      white-space: pre;
+      border-right: 1px solid var(--border);
+      width: 52%;
+    }
+    .anno-comment-cell {
+      padding: 0.5rem 1rem;
+      font-size: 0.78rem; line-height: 1.55;
+      color: var(--muted2);
+      width: 48%;
+    }
+    .anno-comment-cell b { color: var(--orange); font-weight: 600; }
+    .anno-comment-cell .kw { color: var(--cyan); font-weight: 600; }
+    .anno-comment-cell .hl { color: var(--green); font-weight: 600; }
+    .anno-section-row td {
+      background: rgba(59,130,246,0.06);
+      padding: 0.35rem 1.25rem;
+      font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--blue); border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border) !important;
+      colspan: 2;
+    }
+
+    /* inline code */
+    ic { font-family:'JetBrains Mono',monospace; font-size:0.8em; background:rgba(59,130,246,0.12); color:#93C5FD; padding:0.1em 0.4em; border-radius:4px; }
+
+    /* ─── CALLOUT ─── */
+    .callout {
+      border-radius: 8px; padding: 0.9rem 1.1rem;
+      margin: 1rem 0; font-size: 0.83rem;
+      border-left: 3px solid; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .callout-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .callout-info { background: rgba(59,130,246,0.07); border-color: var(--blue); }
+    .callout-tip  { background: rgba(16,185,129,0.07); border-color: var(--green); }
+    .callout-warn { background: rgba(245,158,11,0.07); border-color: var(--orange); }
+    .callout-title { font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.15rem; }
+    .callout-info .callout-title { color: var(--blue); }
+    .callout-tip  .callout-title  { color: var(--green); }
+    .callout-warn .callout-title  { color: var(--orange); }
+
+    /* ─── ROUTE TABLE ─── */
+    .rtable { width:100%; border-collapse:collapse; margin:1rem 0; font-size:0.82rem; border-radius:10px; overflow:hidden; border: 1px solid var(--border); }
+    .rtable th { background:var(--surface2); padding:0.6rem 1rem; text-align:left; font-size:0.68rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted2); border-bottom:1px solid var(--border); }
+    .rtable td { padding:0.65rem 1rem; border-bottom:1px solid rgba(31,45,69,0.5); }
+    .rtable tr:last-child td { border-bottom:none; }
+    .rtable tr:hover td { background:rgba(59,130,246,0.04); }
+    .mb { padding:0.18rem 0.5rem; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:0.7rem; font-weight:700; }
+    .mb-get  { background:rgba(16,185,129,0.15); color:var(--green); }
+    .mb-post { background:rgba(59,130,246,0.15); color:var(--blue); }
+    .mb-put  { background:rgba(245,158,11,0.15); color:var(--orange); }
+    .mb-del  { background:rgba(239,68,68,0.15); color:var(--red); }
+
+    /* ─── STEP CARDS ─── */
+    .steps { display:flex; flex-direction:column; gap:0.75rem; margin:1rem 0; }
+    .step-card {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:10px; padding:0.9rem 1.1rem;
+      display:flex; gap:0.9rem; align-items:flex-start;
+    }
+    .step-num {
+      min-width:28px; height:28px; border-radius:7px;
+      background:rgba(6,182,212,0.12); color:var(--cyan);
+      display:flex; align-items:center; justify-content:center;
+      font-weight:700; font-size:0.78rem; flex-shrink:0; margin-top:1px;
+    }
+    .step-card h5 { font-size:0.85rem; font-weight:700; margin-bottom:0.15rem; }
+    .step-card p  { font-size:0.8rem; color:var(--muted2); margin:0; }
+
+    /* ─── NAV BUTTONS ─── */
+    .nav-btns { display:flex; gap:0.75rem; margin-top:2.5rem; padding-top:1.5rem; border-top:1px solid var(--border); }
+    .btn-p, .btn-n {
+      padding:0.55rem 1.4rem; border-radius:8px;
+      font-size:0.82rem; font-weight:700; cursor:pointer;
+      border:none; font-family:'Plus Jakarta Sans',sans-serif; transition:all 0.2s;
+    }
+    .btn-p { background:var(--border2); color:var(--text); }
+    .btn-p:hover { background:#3A5270; }
+    .btn-n { background:linear-gradient(135deg,var(--blue),var(--cyan)); color:#fff; }
+    .btn-n:hover { opacity:0.88; }
+    .btn-p:disabled, .btn-n:disabled { opacity:0.3; cursor:not-allowed; }
+
+    /* ─── PREVIEW ─── */
+    .prev-frame { border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1rem 0; }
+    .prev-bar {
+      background:var(--surface2); padding:0.55rem 1rem;
+      display:flex; align-items:center; gap:6px;
+      border-bottom:1px solid var(--border);
+    }
+    .prev-dot { width:10px; height:10px; border-radius:50%; }
+    .prev-addr {
+      flex:1; background:var(--bg); border-radius:4px;
+      padding:0.18rem 0.7rem; font-size:0.7rem;
+      font-family:'JetBrains Mono',monospace; color:var(--muted2);
+    }
+    iframe { display:block; width:100%; height:480px; border:none; }
+
+    ::-webkit-scrollbar { width:5px; height:5px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+  </style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">Go<br>SQL</div>
+    <div class="logo-text">
+      <strong>CRUD Tutorial</strong>
+      <small>Go · MySQL · Bootstrap 5</small>
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-label">Persiapan</div>
+    <button class="nav-item active" onclick="go(0)"><span class="nav-badge">1</span>Pengenalan & Setup</button>
+    <button class="nav-item" onclick="go(1)"><span class="nav-badge">2</span>Struktur Project</button>
+    <button class="nav-item" onclick="go(2)"><span class="nav-badge">3</span>Konfigurasi MySQL</button>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-label">Implementasi</div>
+    <button class="nav-item" onclick="go(3)"><span class="nav-badge">4</span>Database / Koneksi</button>
+    <button class="nav-item" onclick="go(4)"><span class="nav-badge">5</span>Model & Query</button>
+    <button class="nav-item" onclick="go(5)"><span class="nav-badge">6</span>Handler (Controller)</button>
+    <button class="nav-item" onclick="go(6)"><span class="nav-badge">7</span>Template HTML</button>
+    <button class="nav-item" onclick="go(7)"><span class="nav-badge">8</span>Router & Main</button>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-label">Finish</div>
+    <button class="nav-item" onclick="go(8)"><span class="nav-badge">9</span>Jalankan & Test</button>
+    <button class="nav-item" onclick="go(9)"><span class="nav-badge">10</span>Preview Tampilan</button>
+  </div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">Tutorial / <b id="sec-label">Pengenalan & Setup</b></div>
+    <div class="tag-row">
+      <span class="tag tag-go">Go 1.21+</span>
+      <span class="tag tag-mysql">MySQL 8</span>
+      <span class="tag tag-bs">Bootstrap 5.3</span>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="prog-bar" id="prog"></div>
+
+    <!-- ══════════════════════════════════════
+         SEC 0 — PENGENALAN
+    ══════════════════════════════════════ -->
+    <div class="section active" id="s0">
+      <div class="sec-title">Pengenalan & <span class="hl">Setup</span></div>
+      <div class="sec-sub">Membangun CRUD Go + MySQL + Bootstrap 5 dengan penjelasan tiap baris kode</div>
+
+      <p style="font-size:.88rem;color:var(--muted2);margin-bottom:1.25rem;">
+        Tutorial ini membangun aplikasi <b style="color:var(--text)">Manajemen Produk</b> menggunakan Go murni (tanpa framework) sebagai backend, MySQL sebagai database, dan Bootstrap 5 untuk antarmuka. Setiap baris kode akan dijelaskan fungsinya.
+      </p>
+
+      <div class="steps">
+        <div class="step-card"><div class="step-num">📦</div><div><h5>Stack</h5><p>Go 1.21+ · net/http · database/sql · go-sql-driver/mysql · html/template · Bootstrap 5.3</p></div></div>
+        <div class="step-card"><div class="step-num">🎯</div><div><h5>Fitur</h5><p>Create · Read · Update · Delete produk dengan validasi dasar</p></div></div>
+        <div class="step-card"><div class="step-num">⚙️</div><div><h5>Prasyarat</h5><p>Go terinstall, MySQL berjalan, pengetahuan dasar Go & HTML</p></div></div>
+      </div>
+
+      <h3 class="sub">Install Go MySQL Driver</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span class="code-fname"><span class="dot"></span>terminal</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+        <pre><code class="language-bash"># Buat direktori project
+mkdir go-crud-mysql
+cd go-crud-mysql
+
+# Inisialisasi Go module
+go mod init go-crud-mysql
+
+# Install MySQL driver (go-sql-driver/mysql)
+go get github.com/go-sql-driver/mysql</code></pre>
+      </div>
+
+      <div class="callout callout-info">
+        <span class="callout-icon">ℹ️</span>
+        <div><div class="callout-title">Kenapa go-sql-driver/mysql?</div>
+        Go memiliki package <ic>database/sql</ic> bawaan untuk operasi SQL, tapi tidak termasuk driver spesifik database. <ic>go-sql-driver/mysql</ic> adalah driver MySQL paling populer yang bekerja dengan <ic>database/sql</ic>.</div>
+      </div>
+
+      <h3 class="sub">Buat Database MySQL</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span class="code-fname"><span class="dot"></span>mysql CLI</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+        <pre><code class="language-sql">-- Masuk ke MySQL
+mysql -u root -p
+
+-- Buat database baru
+CREATE DATABASE go_crud_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- Gunakan database tersebut
+USE go_crud_db;
+
+-- Buat tabel products
+CREATE TABLE products (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    name       VARCHAR(100) NOT NULL,
+    price      DECIMAL(15,2) NOT NULL,
+    stock      INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);</code></pre>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SEC 1 — STRUKTUR
+    ══════════════════════════════════════ -->
+    <div class="section" id="s1">
+      <div class="sec-title">Struktur <span class="hl">Project</span></div>
+      <div class="sec-sub">Organisasi file — pola MVC sederhana</div>
+
+      <div class="code-wrap">
+        <div class="code-head"><span class="code-fname"><span class="dot"></span>struktur folder</span></div>
+        <pre><code class="language-bash">go-crud-mysql/
+├── main.go              ← Entry point: setup router & jalankan server
+├── go.mod               ← Definisi module dan versi Go
+├── go.sum               ← Checksum dependency (auto-generated)
+│
+├── config/
+│   └── db.go            ← Koneksi dan konfigurasi MySQL
+│
+├── models/
+│   └── product.go       ← Struct data + semua query SQL
+│
+├── handlers/
+│   └── product.go       ← Handler HTTP: terima request, kirim response
+│
+└── templates/
+    ├── base.html        ← Layout dasar (navbar, html head)
+    ├── index.html       ← Halaman daftar produk
+    ├── create.html      ← Form tambah produk
+    └── edit.html        ← Form edit produk</code></pre>
+      </div>
+
+      <h3 class="sub">Peran Tiap Lapisan</h3>
+      <div class="steps">
+        <div class="step-card"><div class="step-num">M</div><div><h5>Model (models/)</h5><p>Berisi struct data dan semua interaksi dengan database. Tidak tahu tentang HTTP atau HTML.</p></div></div>
+        <div class="step-card"><div class="step-num">V</div><div><h5>View (templates/)</h5><p>File HTML yang dirender Go template engine. Menerima data dari handler dan menampilkannya.</p></div></div>
+        <div class="step-card"><div class="step-num">C</div><div><h5>Controller (handlers/)</h5><p>Menjembatani HTTP request dengan model dan view. Membaca form, memanggil model, render template.</p></div></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SEC 2 — KONFIGURASI MYSQL
+    ══════════════════════════════════════ -->
+    <div class="section" id="s2">
+      <div class="sec-title">Konfigurasi <span class="hl">MySQL</span></div>
+      <div class="sec-sub">Pengaturan koneksi ke database MySQL</div>
+
+      <p style="font-size:.85rem;color:var(--muted2);margin-bottom:1rem;">Sebelum menulis kode, pastikan MySQL berjalan dengan konfigurasi berikut:</p>
+
+      <div class="anno-block">
+        <div class="anno-head"><span class="code-fname"><span class="dot"></span>konfigurasi koneksi MySQL</span></div>
+        <table class="anno-table">
+          <tr><td class="anno-code-cell">Host      : localhost</td><td class="anno-comment-cell">Server MySQL berjalan di komputer lokal</td></tr>
+          <tr><td class="anno-code-cell">Port      : 3306</td><td class="anno-comment-cell">Port default MySQL</td></tr>
+          <tr><td class="anno-code-cell">User      : root</td><td class="anno-comment-cell">Username MySQL (ganti sesuai milikmu)</td></tr>
+          <tr><td class="anno-code-cell">Password  : secret</td><td class="anno-comment-cell">Password MySQL (ganti sesuai milikmu)</td></tr>
+          <tr><td class="anno-code-cell">Database  : go_crud_db</td><td class="anno-comment-cell">Nama database yang sudah dibuat</td></tr>
+        </table>
+      </div>
+
+      <div class="callout callout-warn">
+        <span class="callout-icon">⚠️</span>
+        <div><div class="callout-title">Keamanan</div>
+        Jangan hardcode kredensial di kode production. Gunakan <ic>.env</ic> file atau environment variable. Untuk tutorial ini kita hardcode agar sederhana.</div>
+      </div>
+
+      <h3 class="sub">Format DSN MySQL</h3>
+      <div class="anno-block">
+        <div class="anno-head"><span class="code-fname"><span class="dot"></span>Data Source Name (DSN)</span></div>
+        <table class="anno-table">
+          <tr><td class="anno-code-cell">user:password@tcp(host:port)/dbname?params</td><td class="anno-comment-cell">Format standar DSN untuk go-sql-driver/mysql</td></tr>
+          <tr><td class="anno-code-cell">root:secret@tcp(localhost:3306)/go_crud_db</td><td class="anno-comment-cell">Contoh DSN untuk project kita</td></tr>
+          <tr><td class="anno-code-cell">?parseTime=true</td><td class="anno-comment-cell">Wajib agar kolom DATETIME/TIMESTAMP otomatis dikonversi ke <ic>time.Time</ic> Go</td></tr>
+          <tr><td class="anno-code-cell">&charset=utf8mb4</td><td class="anno-comment-cell">Mendukung karakter Unicode penuh termasuk emoji</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SEC 3 — DATABASE / KONEKSI
+    ══════════════════════════════════════ -->
+    <div class="section" id="s3">
+      <div class="sec-title">Database / <span class="hl">Koneksi</span></div>
+      <div class="sec-sub">File config/db.go — setup koneksi MySQL dengan penjelasan tiap baris</div>
+
+      <div class="anno-block">
+        <div class="anno-head"><span class="code-fname"><span class="dot"></span>config/db.go</span><button class="copy-btn" onclick="cpAnno(this)">Copy Kode</button></div>
+        <table class="anno-table">
+          <!-- package -->
+          <tr><td colspan="2" class="anno-section-row">PACKAGE & IMPORT</td></tr>
+          <tr>
+            <td class="anno-code-cell">package config</td>
+            <td class="anno-comment-cell">Mendeklarasikan paket ini bernama <b>config</b>. File lain bisa import paket ini.</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">import (</td>
+            <td class="anno-comment-cell">Mulai blok import — mendaftarkan semua paket yang digunakan</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    "database/sql"</td>
+            <td class="anno-comment-cell">Paket standar Go untuk berinteraksi dengan database SQL apapun</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    "fmt"</td>
+            <td class="anno-comment-cell">Untuk formatting string (membuat DSN koneksi)</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    "log"</td>
+            <td class="anno-comment-cell">Untuk mencetak pesan error/info ke terminal</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    _ "github.com/go-sql-driver/mysql"</td>
+            <td class="anno-comment-cell"><b>Underscore (_)</b> berarti import hanya untuk efek samping — driver MySQL mendaftarkan dirinya ke <ic>database/sql</ic> tanpa kita panggil langsung</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">)</td>
+            <td class="anno-comment-cell">Tutup blok import</td>
+          </tr>
+          <!-- variabel -->
+          <tr><td colspan="2" class="anno-section-row">VARIABEL GLOBAL</td></tr>
+          <tr>
+            <td class="anno-code-cell">var DB *sql.DB</td>
+            <td class="anno-comment-cell"><b>Variabel global</b> yang menyimpan koneksi database. Pointer ke <ic>sql.DB</ic> — objek yang merepresentasikan connection pool. Bisa diakses dari package lain.</td>
+          </tr>
+          <!-- fungsi -->
+          <tr><td colspan="2" class="anno-section-row">FUNGSI INITDB</td></tr>
+          <tr>
+            <td class="anno-code-cell">func InitDB() {</td>
+            <td class="anno-comment-cell">Deklarasi fungsi <b>InitDB</b> — fungsi publik (huruf besar) yang dipanggil saat program mulai</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    dsn := fmt.Sprintf(</td>
+            <td class="anno-comment-cell">Membuat string DSN (Data Source Name) — alamat koneksi ke MySQL</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">        "%s:%s@tcp(%s:%s)/%s?parseTime=true&charset=utf8mb4",</td>
+            <td class="anno-comment-cell">Template DSN. <ic>%s</ic> adalah placeholder yang diisi nilai berikutnya</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">        "root", "secret",</td>
+            <td class="anno-comment-cell">Username dan password MySQL</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">        "localhost", "3306",</td>
+            <td class="anno-comment-cell">Host dan port server MySQL</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">        "go_crud_db",</td>
+            <td class="anno-comment-cell">Nama database yang akan digunakan</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    )</td>
+            <td class="anno-comment-cell">Tutup fungsi fmt.Sprintf</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    var err error</td>
+            <td class="anno-comment-cell">Deklarasi variabel <ic>err</ic> untuk menampung nilai error dari operasi berikutnya</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    DB, err = sql.Open("mysql", dsn)</td>
+            <td class="anno-comment-cell"><ic>sql.Open</ic> membuat objek koneksi ke MySQL menggunakan driver "mysql" dan DSN yang sudah dibuat. Belum benar-benar terhubung di sini.</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    if err != nil {</td>
+            <td class="anno-comment-cell">Cek apakah terjadi error saat membuat objek koneksi</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">        log.Fatal("Gagal membuka DB: ", err)</td>
+            <td class="anno-comment-cell"><ic>log.Fatal</ic> mencetak pesan error ke terminal lalu <b>menghentikan program</b>. Digunakan karena tanpa DB program tidak bisa jalan.</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    }</td>
+            <td class="anno-comment-cell">Tutup blok if</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    err = DB.Ping()</td>
+            <td class="anno-comment-cell"><b>DB.Ping()</b> benar-benar mencoba terhubung ke MySQL. Ini yang memverifikasi koneksi aktif, bukan sql.Open.</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    if err != nil {</td>
+            <td class="anno-comment-cell">Cek apakah MySQL tidak dapat dijangkau</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">        log.Fatal("Gagal ping MySQL: ", err)</td>
+            <td class="anno-comment-cell">Hentikan program jika MySQL tidak responsif</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    }</td>
+            <td class="anno-comment-cell">Tutup blok if</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    DB.SetMaxOpenConns(25)</td>
+            <td class="anno-comment-cell">Maksimal 25 koneksi terbuka ke MySQL secara bersamaan — mencegah overload</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    DB.SetMaxIdleConns(5)</td>
+            <td class="anno-comment-cell">Simpan 5 koneksi idle di pool agar siap pakai tanpa buat koneksi baru</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">    log.Println("✓ Koneksi MySQL berhasil")</td>
+            <td class="anno-comment-cell">Cetak pesan sukses ke terminal jika semua berjalan lancar</td>
+          </tr>
+          <tr>
+            <td class="anno-code-cell">}</td>
+            <td class="anno-comment-cell">Tutup fungsi InitDB</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SEC 4 — MODEL
+    ══════════════════════════════════════ -->
+    <div class="section" id="s4">
+      <div class="sec-title">Model & <span class="hl">Query SQL</span></div>
+      <div class="sec-sub">File models/product.go — struct data dan semua operasi CRUD</div>
+
+      <div class="anno-block">
+        <div class="anno-head"><span class="code-fname"><span class="dot"></span>models/product.go</span><button class="copy-btn" onclick="cpAnno(this)">Copy Kode</button></div>
+        <table class="anno-table">
+          <!-- package & import -->
+          <tr><td colspan="2" class="anno-section-row">PACKAGE & IMPORT</td></tr>
+          <tr><td class="anno-code-cell">package models</td><td class="anno-comment-cell">Deklarasi nama paket ini sebagai <b>models</b></td></tr>
+          <tr><td class="anno-code-cell">import (</td><td class="anno-comment-cell">Mulai blok import</td></tr>
+          <tr><td class="anno-code-cell">    "go-crud-mysql/config"</td><td class="anno-comment-cell">Import paket config kita sendiri untuk mengakses variabel <ic>config.DB</ic></td></tr>
+          <tr><td class="anno-code-cell">    "time"</td><td class="anno-comment-cell">Paket time untuk tipe <ic>time.Time</ic> — dipakai untuk kolom <ic>created_at</ic></td></tr>
+          <tr><td class="anno-code-cell">)</td><td class="anno-comment-cell">Tutup blok import</td></tr>
+
+          <!-- struct -->
+          <tr><td colspan="2" class="anno-section-row">STRUCT — REPRESENTASI DATA</td></tr>
+          <tr><td class="anno-code-cell">type Product struct {</td><td class="anno-comment-cell">Deklarasi <b>struct</b> Product — tipe data baru yang merepresentasikan satu baris di tabel products</td></tr>
+          <tr><td class="anno-code-cell">    ID        int</td><td class="anno-comment-cell">Field ID tipe integer — sesuai kolom <ic>id INT</ic> di MySQL</td></tr>
+          <tr><td class="anno-code-cell">    Name      string</td><td class="anno-comment-cell">Nama produk bertipe string — sesuai kolom <ic>name VARCHAR</ic></td></tr>
+          <tr><td class="anno-code-cell">    Price     float64</td><td class="anno-comment-cell">Harga bertipe float64 (angka desimal) — sesuai kolom <ic>DECIMAL</ic></td></tr>
+          <tr><td class="anno-code-cell">    Stock     int</td><td class="anno-comment-cell">Jumlah stok bertipe integer</td></tr>
+          <tr><td class="anno-code-cell">    CreatedAt time.Time</td><td class="anno-comment-cell">Tanggal dibuat bertipe <ic>time.Time</ic> Go. Bisa karena <ic>parseTime=true</ic> di DSN</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup deklarasi struct</td></tr>
+
+          <!-- GetAll -->
+          <tr><td colspan="2" class="anno-section-row">READ — AMBIL SEMUA PRODUK</td></tr>
+          <tr><td class="anno-code-cell">func GetAll() ([]Product, error) {</td><td class="anno-comment-cell">Fungsi <b>GetAll</b> mengembalikan slice of Product dan error. <ic>[]Product</ic> = array produk.</td></tr>
+          <tr><td class="anno-code-cell">    rows, err := config.DB.Query(</td><td class="anno-comment-cell"><ic>DB.Query()</ic> mengeksekusi SELECT dan mengembalikan banyak baris (rows)</td></tr>
+          <tr><td class="anno-code-cell">        "SELECT id, name, price, stock, created_at FROM products ORDER BY id DESC",</td><td class="anno-comment-cell">Query SQL: ambil semua kolom, urutkan dari yang terbaru (DESC)</td></tr>
+          <tr><td class="anno-code-cell">    )</td><td class="anno-comment-cell">Tutup pemanggilan Query</td></tr>
+          <tr><td class="anno-code-cell">    if err != nil { return nil, err }</td><td class="anno-comment-cell">Jika query gagal, kembalikan nil (tidak ada data) dan error-nya</td></tr>
+          <tr><td class="anno-code-cell">    defer rows.Close()</td><td class="anno-comment-cell"><b>defer</b> memastikan <ic>rows.Close()</ic> dipanggil saat fungsi selesai — membebaskan resource koneksi</td></tr>
+          <tr><td class="anno-code-cell">    var products []Product</td><td class="anno-comment-cell">Deklarasi slice kosong untuk menampung hasil query</td></tr>
+          <tr><td class="anno-code-cell">    for rows.Next() {</td><td class="anno-comment-cell">Loop: iterasi setiap baris hasil query satu per satu</td></tr>
+          <tr><td class="anno-code-cell">        var p Product</td><td class="anno-comment-cell">Buat variabel Product kosong untuk tiap baris</td></tr>
+          <tr><td class="anno-code-cell">        err := rows.Scan(</td><td class="anno-comment-cell"><ic>Scan</ic> menyalin nilai kolom dari baris saat ini ke field struct</td></tr>
+          <tr><td class="anno-code-cell">            &p.ID, &p.Name, &p.Price, &p.Stock, &p.CreatedAt,</td><td class="anno-comment-cell">Tanda <ic>&</ic> adalah alamat memori — Scan mengisi langsung ke variabel tersebut. Urutan harus sama dengan SELECT.</td></tr>
+          <tr><td class="anno-code-cell">        )</td><td class="anno-comment-cell">Tutup Scan</td></tr>
+          <tr><td class="anno-code-cell">        if err != nil { return nil, err }</td><td class="anno-comment-cell">Jika scan gagal, hentikan dan kembalikan error</td></tr>
+          <tr><td class="anno-code-cell">        products = append(products, p)</td><td class="anno-comment-cell"><ic>append</ic> menambahkan struct p ke slice products</td></tr>
+          <tr><td class="anno-code-cell">    }</td><td class="anno-comment-cell">Tutup loop</td></tr>
+          <tr><td class="anno-code-cell">    return products, nil</td><td class="anno-comment-cell">Kembalikan semua produk. <ic>nil</ic> berarti tidak ada error.</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup fungsi GetAll</td></tr>
+
+          <!-- GetByID -->
+          <tr><td colspan="2" class="anno-section-row">READ — AMBIL SATU PRODUK</td></tr>
+          <tr><td class="anno-code-cell">func GetByID(id int) (Product, error) {</td><td class="anno-comment-cell">Fungsi <b>GetByID</b> menerima id dan mengembalikan satu Product</td></tr>
+          <tr><td class="anno-code-cell">    var p Product</td><td class="anno-comment-cell">Variabel untuk menampung hasil query</td></tr>
+          <tr><td class="anno-code-cell">    row := config.DB.QueryRow(</td><td class="anno-comment-cell"><ic>QueryRow</ic> digunakan saat query menghasilkan tepat satu baris (berbeda dari Query yang bisa banyak baris)</td></tr>
+          <tr><td class="anno-code-cell">        "SELECT id, name, price, stock, created_at FROM products WHERE id = ?", id,</td><td class="anno-comment-cell">Tanda tanya <ic>?</ic> adalah placeholder aman — nilainya dikirim terpisah, mencegah SQL Injection</td></tr>
+          <tr><td class="anno-code-cell">    )</td><td class="anno-comment-cell">Tutup QueryRow</td></tr>
+          <tr><td class="anno-code-cell">    err := row.Scan(&p.ID, &p.Name, &p.Price, &p.Stock, &p.CreatedAt)</td><td class="anno-comment-cell">Scan satu baris ke struct p</td></tr>
+          <tr><td class="anno-code-cell">    return p, err</td><td class="anno-comment-cell">Kembalikan produk dan error (nil jika sukses, <ic>sql.ErrNoRows</ic> jika tidak ditemukan)</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup GetByID</td></tr>
+
+          <!-- Create -->
+          <tr><td colspan="2" class="anno-section-row">CREATE — SIMPAN PRODUK BARU</td></tr>
+          <tr><td class="anno-code-cell">func Create(name string, price float64, stock int) error {</td><td class="anno-comment-cell">Fungsi <b>Create</b> menerima data produk, hanya mengembalikan error (tidak ada data balik)</td></tr>
+          <tr><td class="anno-code-cell">    _, err := config.DB.Exec(</td><td class="anno-comment-cell"><ic>Exec</ic> untuk query yang tidak mengembalikan rows (INSERT/UPDATE/DELETE). Underscore <ic>_</ic> mengabaikan result (jumlah baris terpengaruh).</td></tr>
+          <tr><td class="anno-code-cell">        "INSERT INTO products (name, price, stock) VALUES (?, ?, ?)",</td><td class="anno-comment-cell">Query INSERT dengan placeholder <ic>?</ic> untuk keamanan</td></tr>
+          <tr><td class="anno-code-cell">        name, price, stock,</td><td class="anno-comment-cell">Nilai yang menggantikan tiga <ic>?</ic> secara berurutan</td></tr>
+          <tr><td class="anno-code-cell">    )</td><td class="anno-comment-cell">Tutup Exec</td></tr>
+          <tr><td class="anno-code-cell">    return err</td><td class="anno-comment-cell">Kembalikan error (nil jika berhasil)</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup Create</td></tr>
+
+          <!-- Update -->
+          <tr><td colspan="2" class="anno-section-row">UPDATE — PERBARUI PRODUK</td></tr>
+          <tr><td class="anno-code-cell">func Update(id int, name string, price float64, stock int) error {</td><td class="anno-comment-cell">Fungsi <b>Update</b> menerima id dan data baru, mengembalikan error</td></tr>
+          <tr><td class="anno-code-cell">    _, err := config.DB.Exec(</td><td class="anno-comment-cell">Gunakan Exec untuk UPDATE</td></tr>
+          <tr><td class="anno-code-cell">        "UPDATE products SET name=?, price=?, stock=? WHERE id=?",</td><td class="anno-comment-cell">Query UPDATE — <ic>WHERE id=?</ic> memastikan hanya produk dengan id tersebut yang diubah</td></tr>
+          <tr><td class="anno-code-cell">        name, price, stock, id,</td><td class="anno-comment-cell">Nilai untuk 4 placeholder: 3 SET + 1 WHERE. Urutan sangat penting!</td></tr>
+          <tr><td class="anno-code-cell">    )</td><td class="anno-comment-cell">Tutup Exec</td></tr>
+          <tr><td class="anno-code-cell">    return err</td><td class="anno-comment-cell">Kembalikan error</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup Update</td></tr>
+
+          <!-- Delete -->
+          <tr><td colspan="2" class="anno-section-row">DELETE — HAPUS PRODUK</td></tr>
+          <tr><td class="anno-code-cell">func Delete(id int) error {</td><td class="anno-comment-cell">Fungsi <b>Delete</b> menerima id produk yang akan dihapus</td></tr>
+          <tr><td class="anno-code-cell">    _, err := config.DB.Exec(</td><td class="anno-comment-cell">Gunakan Exec untuk DELETE</td></tr>
+          <tr><td class="anno-code-cell">        "DELETE FROM products WHERE id=?", id,</td><td class="anno-comment-cell">Hapus satu baris dengan id tertentu. Tanpa WHERE akan menghapus SEMUA data!</td></tr>
+          <tr><td class="anno-code-cell">    )</td><td class="anno-comment-cell">Tutup Exec</td></tr>
+          <tr><td class="anno-code-cell">    return err</td><td class="anno-comment-cell">Kembalikan error</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup Delete</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SEC 5 — HANDLER
+    ══════════════════════════════════════ -->
+    <div class="section" id="s5">
+      <div class="sec-title">Handler <span class="hl">(Controller)</span></div>
+      <div class="sec-sub">File handlers/product.go — penanganan HTTP request dan response</div>
+
+      <h3 class="sub">Daftar Route HTTP</h3>
+      <table class="rtable">
+        <thead><tr><th>Method</th><th>URL</th><th>Fungsi</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mb mb-get">GET</span></td><td><ic>/</ic></td><td>Tampilkan semua produk</td></tr>
+          <tr><td><span class="mb mb-get">GET</span></td><td><ic>/create</ic></td><td>Tampilkan form tambah</td></tr>
+          <tr><td><span class="mb mb-post">POST</span></td><td><ic>/create</ic></td><td>Proses simpan produk baru</td></tr>
+          <tr><td><span class="mb mb-get">GET</span></td><td><ic>/edit?id=N</ic></td><td>Tampilkan form edit produk</td></tr>
+          <tr><td><span class="mb mb-post">POST</span></td><td><ic>/edit</ic></td><td>Proses update produk</td></tr>
+          <tr><td><span class="mb mb-post">POST</span></td><td><ic>/delete</ic></td><td>Proses hapus produk</td></tr>
+        </tbody>
+      </table>
+
+      <div class="anno-block">
+        <div class="anno-head"><span class="code-fname"><span class="dot"></span>handlers/product.go</span><button class="copy-btn" onclick="cpAnno(this)">Copy Kode</button></div>
+        <table class="anno-table">
+          <tr><td colspan="2" class="anno-section-row">PACKAGE, IMPORT & TEMPLATE</td></tr>
+          <tr><td class="anno-code-cell">package handlers</td><td class="anno-comment-cell">Nama paket ini <b>handlers</b></td></tr>
+          <tr><td class="anno-code-cell">import (</td><td class="anno-comment-cell">Mulai blok import</td></tr>
+          <tr><td class="anno-code-cell">    "html/template"</td><td class="anno-comment-cell">Paket untuk merender template HTML Go. Otomatis escape HTML (aman dari XSS).</td></tr>
+          <tr><td class="anno-code-cell">    "net/http"</td><td class="anno-comment-cell">Paket HTTP Go: <ic>http.Request</ic>, <ic>http.ResponseWriter</ic>, redirect, dll.</td></tr>
+          <tr><td class="anno-code-cell">    "strconv"</td><td class="anno-comment-cell">Konversi string ke tipe lain: <ic>Atoi</ic> (string→int), <ic>ParseFloat</ic> (string→float)</td></tr>
+          <tr><td class="anno-code-cell">    "go-crud-mysql/models"</td><td class="anno-comment-cell">Import paket models kita untuk memanggil fungsi CRUD database</td></tr>
+          <tr><td class="anno-code-cell">)</td><td class="anno-comment-cell">Tutup import</td></tr>
+          <tr><td class="anno-code-cell">var tmpl = template.Must(</td><td class="anno-comment-cell"><ic>template.Must</ic>: parse template dan <b>panic jika ada error</b> saat startup — lebih baik crash awal daripada error saat runtime</td></tr>
+          <tr><td class="anno-code-cell">    template.ParseGlob("templates/*.html"),</td><td class="anno-comment-cell"><ic>ParseGlob</ic> membaca semua file .html di folder templates sekaligus. Glob = pattern wildcard.</td></tr>
+          <tr><td class="anno-code-cell">)</td><td class="anno-comment-cell">Tutup Must — tmpl siap dipakai</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">HANDLER INDEX — READ SEMUA PRODUK</td></tr>
+          <tr><td class="anno-code-cell">func Index(w http.ResponseWriter, r *http.Request) {</td><td class="anno-comment-cell">Handler adalah fungsi dengan signature ini: <ic>w</ic> untuk menulis response, <ic>r</ic> untuk membaca request</td></tr>
+          <tr><td class="anno-code-cell">    products, err := models.GetAll()</td><td class="anno-comment-cell">Panggil model untuk ambil semua data produk dari MySQL</td></tr>
+          <tr><td class="anno-code-cell">    if err != nil {</td><td class="anno-comment-cell">Cek apakah ada error dari database</td></tr>
+          <tr><td class="anno-code-cell">        http.Error(w, "Gagal ambil data: "+err.Error(), 500)</td><td class="anno-comment-cell">Kirim response error 500 (Internal Server Error) jika database gagal</td></tr>
+          <tr><td class="anno-code-cell">        return</td><td class="anno-comment-cell">Hentikan eksekusi fungsi — jangan lanjut render template</td></tr>
+          <tr><td class="anno-code-cell">    }</td><td class="anno-comment-cell">Tutup if error</td></tr>
+          <tr><td class="anno-code-cell">    tmpl.ExecuteTemplate(w, "index.html", products)</td><td class="anno-comment-cell">Render template "index.html" ke <ic>w</ic>, kirim <ic>products</ic> sebagai data yang bisa diakses di template via <ic>{{.}}</ic></td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup handler Index</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">HANDLER CREATE — FORM & SIMPAN</td></tr>
+          <tr><td class="anno-code-cell">func CreateForm(w http.ResponseWriter, r *http.Request) {</td><td class="anno-comment-cell">Handler GET: hanya tampilkan form kosong</td></tr>
+          <tr><td class="anno-code-cell">    tmpl.ExecuteTemplate(w, "create.html", nil)</td><td class="anno-comment-cell">Render form. <ic>nil</ic> = tidak ada data awal yang dikirim ke template</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup CreateForm</td></tr>
+          <tr><td class="anno-code-cell">func CreateProduct(w http.ResponseWriter, r *http.Request) {</td><td class="anno-comment-cell">Handler POST: proses data form dan simpan ke database</td></tr>
+          <tr><td class="anno-code-cell">    if r.Method != http.MethodPost {</td><td class="anno-comment-cell">Validasi: pastikan hanya request POST yang diterima</td></tr>
+          <tr><td class="anno-code-cell">        http.Redirect(w, r, "/", http.StatusSeeOther)</td><td class="anno-comment-cell">Redirect ke "/" dengan status 303 jika bukan POST</td></tr>
+          <tr><td class="anno-code-cell">        return</td><td class="anno-comment-cell">Hentikan eksekusi</td></tr>
+          <tr><td class="anno-code-cell">    }</td><td class="anno-comment-cell">Tutup validasi method</td></tr>
+          <tr><td class="anno-code-cell">    name  := r.FormValue("name")</td><td class="anno-comment-cell"><ic>FormValue</ic> membaca nilai field dari form HTML yang disubmit. Argumen = nama atribut <ic>name</ic> di input.</td></tr>
+          <tr><td class="anno-code-cell">    price, _ := strconv.ParseFloat(r.FormValue("price"), 64)</td><td class="anno-comment-cell">Form selalu kirim string. <ic>ParseFloat</ic> konversi ke float64. Underscore <ic>_</ic> abaikan error konversi.</td></tr>
+          <tr><td class="anno-code-cell">    stock, _ := strconv.Atoi(r.FormValue("stock"))</td><td class="anno-comment-cell"><ic>Atoi</ic> = "ASCII to Integer" — konversi string ke int</td></tr>
+          <tr><td class="anno-code-cell">    if name == "" || price &lt;= 0 {</td><td class="anno-comment-cell">Validasi sederhana: nama tidak boleh kosong dan harga harus positif</td></tr>
+          <tr><td class="anno-code-cell">        http.Error(w, "Data tidak valid", http.StatusBadRequest)</td><td class="anno-comment-cell">Kirim error 400 Bad Request jika validasi gagal</td></tr>
+          <tr><td class="anno-code-cell">        return</td><td class="anno-comment-cell">Hentikan eksekusi</td></tr>
+          <tr><td class="anno-code-cell">    }</td><td class="anno-comment-cell">Tutup validasi</td></tr>
+          <tr><td class="anno-code-cell">    err := models.Create(name, price, stock)</td><td class="anno-comment-cell">Panggil model untuk menyimpan data baru ke MySQL</td></tr>
+          <tr><td class="anno-code-cell">    if err != nil {</td><td class="anno-comment-cell">Cek error dari database</td></tr>
+          <tr><td class="anno-code-cell">        http.Error(w, "Gagal simpan: "+err.Error(), 500)</td><td class="anno-comment-cell">Kirim error 500 jika insert ke MySQL gagal</td></tr>
+          <tr><td class="anno-code-cell">        return</td><td class="anno-comment-cell">Hentikan eksekusi</td></tr>
+          <tr><td class="anno-code-cell">    }</td><td class="anno-comment-cell">Tutup if error</td></tr>
+          <tr><td class="anno-code-cell">    http.Redirect(w, r, "/", http.StatusSeeOther)</td><td class="anno-comment-cell">Setelah berhasil simpan, redirect ke halaman utama (Post-Redirect-Get pattern)</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup CreateProduct</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">HANDLER EDIT — FORM & UPDATE</td></tr>
+          <tr><td class="anno-code-cell">func EditForm(w http.ResponseWriter, r *http.Request) {</td><td class="anno-comment-cell">Handler GET: tampilkan form dengan data produk yang sudah ada</td></tr>
+          <tr><td class="anno-code-cell">    id, err := strconv.Atoi(r.URL.Query().Get("id"))</td><td class="anno-comment-cell"><ic>r.URL.Query().Get("id")</ic> membaca query string dari URL, misal <ic>?id=5</ic>. Konversi ke int.</td></tr>
+          <tr><td class="anno-code-cell">    if err != nil {</td><td class="anno-comment-cell">Jika id tidak valid (bukan angka)</td></tr>
+          <tr><td class="anno-code-cell">        http.Error(w, "ID tidak valid", http.StatusBadRequest)</td><td class="anno-comment-cell">Kirim error 400</td></tr>
+          <tr><td class="anno-code-cell">        return</td><td class="anno-comment-cell">Hentikan eksekusi</td></tr>
+          <tr><td class="anno-code-cell">    }</td><td class="anno-comment-cell">Tutup if</td></tr>
+          <tr><td class="anno-code-cell">    product, err := models.GetByID(id)</td><td class="anno-comment-cell">Ambil data produk dari database berdasarkan id</td></tr>
+          <tr><td class="anno-code-cell">    if err != nil {</td><td class="anno-comment-cell">Jika produk tidak ditemukan (sql.ErrNoRows) atau error lain</td></tr>
+          <tr><td class="anno-code-cell">        http.Error(w, "Produk tidak ditemukan", http.StatusNotFound)</td><td class="anno-comment-cell">Kirim error 404 Not Found</td></tr>
+          <tr><td class="anno-code-cell">        return</td><td class="anno-comment-cell">Hentikan eksekusi</td></tr>
+          <tr><td class="anno-code-cell">    }</td><td class="anno-comment-cell">Tutup if</td></tr>
+          <tr><td class="anno-code-cell">    tmpl.ExecuteTemplate(w, "edit.html", product)</td><td class="anno-comment-cell">Render form edit dengan data produk — template bisa akses <ic>{{.Name}}</ic>, <ic>{{.Price}}</ic>, dll.</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup EditForm</td></tr>
+          <tr><td class="anno-code-cell">func UpdateProduct(w http.ResponseWriter, r *http.Request) {</td><td class="anno-comment-cell">Handler POST: proses perubahan data</td></tr>
+          <tr><td class="anno-code-cell">    id, _ := strconv.Atoi(r.FormValue("id"))</td><td class="anno-comment-cell">Ambil id dari hidden input di form edit</td></tr>
+          <tr><td class="anno-code-cell">    name  := r.FormValue("name")</td><td class="anno-comment-cell">Ambil nama baru dari form</td></tr>
+          <tr><td class="anno-code-cell">    price, _ := strconv.ParseFloat(r.FormValue("price"), 64)</td><td class="anno-comment-cell">Ambil dan konversi harga baru</td></tr>
+          <tr><td class="anno-code-cell">    stock, _ := strconv.Atoi(r.FormValue("stock"))</td><td class="anno-comment-cell">Ambil dan konversi stok baru</td></tr>
+          <tr><td class="anno-code-cell">    err := models.Update(id, name, price, stock)</td><td class="anno-comment-cell">Panggil model Update untuk eksekusi query UPDATE di MySQL</td></tr>
+          <tr><td class="anno-code-cell">    if err != nil {</td><td class="anno-comment-cell">Cek error</td></tr>
+          <tr><td class="anno-code-cell">        http.Error(w, "Gagal update: "+err.Error(), 500)</td><td class="anno-comment-cell">Kirim error 500 jika gagal</td></tr>
+          <tr><td class="anno-code-cell">        return</td><td class="anno-comment-cell">Hentikan eksekusi</td></tr>
+          <tr><td class="anno-code-cell">    }</td><td class="anno-comment-cell">Tutup if error</td></tr>
+          <tr><td class="anno-code-cell">    http.Redirect(w, r, "/", http.StatusSeeOther)</td><td class="anno-comment-cell">Redirect ke halaman utama setelah berhasil update</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup UpdateProduct</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">HANDLER DELETE — HAPUS PRODUK</td></tr>
+          <tr><td class="anno-code-cell">func DeleteProduct(w http.ResponseWriter, r *http.Request) {</td><td class="anno-comment-cell">Handler DELETE: proses hapus produk dari database</td></tr>
+          <tr><td class="anno-code-cell">    if r.Method != http.MethodPost {</td><td class="anno-comment-cell">Hanya terima POST untuk keamanan (hindari penghapusan via URL)</td></tr>
+          <tr><td class="anno-code-cell">        http.Redirect(w, r, "/", http.StatusSeeOther)</td><td class="anno-comment-cell">Redirect jika bukan POST</td></tr>
+          <tr><td class="anno-code-cell">        return</td><td class="anno-comment-cell">Hentikan eksekusi</td></tr>
+          <tr><td class="anno-code-cell">    }</td><td class="anno-comment-cell">Tutup validasi method</td></tr>
+          <tr><td class="anno-code-cell">    id, _ := strconv.Atoi(r.FormValue("id"))</td><td class="anno-comment-cell">Ambil id dari hidden input di form delete</td></tr>
+          <tr><td class="anno-code-cell">    err := models.Delete(id)</td><td class="anno-comment-cell">Panggil model untuk eksekusi DELETE query di MySQL</td></tr>
+          <tr><td class="anno-code-cell">    if err != nil {</td><td class="anno-comment-cell">Cek error</td></tr>
+          <tr><td class="anno-code-cell">        http.Error(w, "Gagal hapus: "+err.Error(), 500)</td><td class="anno-comment-cell">Kirim error 500 jika gagal</td></tr>
+          <tr><td class="anno-code-cell">        return</td><td class="anno-comment-cell">Hentikan eksekusi</td></tr>
+          <tr><td class="anno-code-cell">    }</td><td class="anno-comment-cell">Tutup if error</td></tr>
+          <tr><td class="anno-code-cell">    http.Redirect(w, r, "/", http.StatusSeeOther)</td><td class="anno-comment-cell">Redirect ke halaman utama setelah berhasil hapus</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup DeleteProduct</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SEC 6 — TEMPLATE
+    ══════════════════════════════════════ -->
+    <div class="section" id="s6">
+      <div class="sec-title">Template <span class="hl">HTML</span></div>
+      <div class="sec-sub">Semua file template dengan Bootstrap 5</div>
+
+      <h3 class="sub">templates/base.html — Layout Dasar</h3>
+      <div class="anno-block">
+        <div class="anno-head"><span class="code-fname"><span class="dot"></span>templates/base.html</span><button class="copy-btn" onclick="cpAnno(this)">Copy Kode</button></div>
+        <table class="anno-table">
+          <tr><td class="anno-code-cell">{{define "base"}}</td><td class="anno-comment-cell"><ic>{{define}}</ic> mendefinisikan blok template bernama "base" yang bisa dipanggil oleh template lain</td></tr>
+          <tr><td class="anno-code-cell">&lt;!DOCTYPE html&gt;</td><td class="anno-comment-cell">Deklarasi dokumen HTML5</td></tr>
+          <tr><td class="anno-code-cell">&lt;html lang="id"&gt;</td><td class="anno-comment-cell">Bahasa halaman: Indonesia</td></tr>
+          <tr><td class="anno-code-cell">&lt;link href="...bootstrap.min.css" rel="stylesheet"&gt;</td><td class="anno-comment-cell">Memuat CSS Bootstrap 5 dari CDN — tidak perlu install lokal</td></tr>
+          <tr><td class="anno-code-cell">&lt;link href="...bootstrap-icons..." rel="stylesheet"&gt;</td><td class="anno-comment-cell">Memuat Bootstrap Icons untuk ikon-ikon tombol</td></tr>
+          <tr><td class="anno-code-cell">{{template "content" .}}</td><td class="anno-comment-cell"><ic>{{template}}</ic> menyisipkan blok "content" dari template pemanggil. Titik <ic>.</ic> meneruskan data ke blok tersebut.</td></tr>
+          <tr><td class="anno-code-cell">{{end}}</td><td class="anno-comment-cell">Akhir blok "base"</td></tr>
+        </table>
+      </div>
+
+      <h3 class="sub">templates/index.html — Daftar Produk</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span class="code-fname"><span class="dot"></span>templates/index.html</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+        <pre><code class="language-html">{{template "base" .}}
+{{define "content"}}
+&lt;!-- {{template "base" .}} memanggil layout dasar dan meneruskan data (.) ke sana --&gt;
+
+&lt;div class="d-flex justify-content-between align-items-center mb-4"&gt;
+  &lt;h4 class="fw-bold mb-0"&gt;Daftar Produk&lt;/h4&gt;
+  &lt;!-- len . = jumlah elemen dalam slice products --&gt;
+  &lt;span class="badge bg-primary rounded-pill"&gt;{{len .}} produk&lt;/span&gt;
+&lt;/div&gt;
+
+&lt;!-- {{if .}} = true jika slice tidak kosong --&gt;
+{{if .}}
+&lt;div class="card border-0 shadow-sm"&gt;
+  &lt;div class="table-responsive"&gt;
+    &lt;table class="table table-hover align-middle mb-0"&gt;
+      &lt;thead class="table-light"&gt;
+        &lt;tr&gt;
+          &lt;th&gt;#&lt;/th&gt;&lt;th&gt;Nama&lt;/th&gt;&lt;th&gt;Harga&lt;/th&gt;
+          &lt;th&gt;Stok&lt;/th&gt;&lt;th&gt;Tanggal&lt;/th&gt;&lt;th class="text-center"&gt;Aksi&lt;/th&gt;
+        &lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;!-- {{range .}} iterasi tiap elemen Product dalam slice --&gt;
+        {{range .}}
+        &lt;tr&gt;
+          &lt;td class="text-muted"&gt;{{.ID}}&lt;/td&gt;
+          &lt;td class="fw-semibold"&gt;{{.Name}}&lt;/td&gt;
+          &lt;!-- printf "%.0f" = format float tanpa desimal --&gt;
+          &lt;td&gt;Rp {{printf "%.0f" .Price}}&lt;/td&gt;
+          &lt;td&gt;
+            &lt;!-- Warna badge berubah sesuai jumlah stok --&gt;
+            &lt;span class="badge
+              {{if gt .Stock 10}}bg-success
+              {{else if gt .Stock 0}}bg-warning text-dark
+              {{else}}bg-danger{{end}}"&gt;
+              {{.Stock}} pcs
+            &lt;/span&gt;
+          &lt;/td&gt;
+          &lt;!-- Format tanggal: 02 Jan 2006 (format khas Go) --&gt;
+          &lt;td class="text-muted small"&gt;{{.CreatedAt.Format "02 Jan 2006"}}&lt;/td&gt;
+          &lt;td class="text-center"&gt;
+            &lt;!-- Tombol Edit: kirim ID via query string --&gt;
+            &lt;a href="/edit?id={{.ID}}" class="btn btn-sm btn-outline-primary me-1"&gt;
+              &lt;i class="bi bi-pencil"&gt;&lt;/i&gt;
+            &lt;/a&gt;
+            &lt;!-- Tombol Delete: pakai form POST agar aman --&gt;
+            &lt;form method="POST" action="/delete" class="d-inline"
+                  onsubmit="return confirm('Yakin hapus?')"&gt;
+              &lt;!-- Hidden input menyimpan ID yang tidak terlihat user --&gt;
+              &lt;input type="hidden" name="id" value="{{.ID}}"&gt;
+              &lt;button class="btn btn-sm btn-outline-danger"&gt;
+                &lt;i class="bi bi-trash"&gt;&lt;/i&gt;
+              &lt;/button&gt;
+            &lt;/form&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        {{end}} &lt;!-- akhir range --&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+{{else}}
+&lt;!-- Ditampilkan jika tidak ada produk --&gt;
+&lt;div class="text-center py-5 text-muted"&gt;
+  &lt;i class="bi bi-inbox display-4"&gt;&lt;/i&gt;
+  &lt;p class="mt-3"&gt;Belum ada produk. &lt;a href="/create"&gt;Tambah sekarang&lt;/a&gt;&lt;/p&gt;
+&lt;/div&gt;
+{{end}}
+{{end}}</code></pre>
+      </div>
+
+      <h3 class="sub">templates/create.html & edit.html</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span class="code-fname"><span class="dot"></span>templates/create.html</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+        <pre><code class="language-html">{{template "base" .}}
+{{define "content"}}
+&lt;div class="row justify-content-center"&gt;
+  &lt;div class="col-md-6"&gt;
+    &lt;div class="card border-0 shadow-sm p-4"&gt;
+      &lt;h5 class="fw-bold mb-4"&gt;
+        &lt;i class="bi bi-plus-circle me-2 text-primary"&gt;&lt;/i&gt;Tambah Produk
+      &lt;/h5&gt;
+      &lt;!-- action="/create" method="POST" → dikirim ke handler CreateProduct --&gt;
+      &lt;form method="POST" action="/create"&gt;
+        &lt;div class="mb-3"&gt;
+          &lt;!-- name="name" harus sama dengan r.FormValue("name") di handler --&gt;
+          &lt;label class="form-label fw-semibold"&gt;Nama Produk&lt;/label&gt;
+          &lt;input type="text" name="name" class="form-control"
+                 placeholder="Contoh: Laptop Gaming" required&gt;
+        &lt;/div&gt;
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label fw-semibold"&gt;Harga (Rp)&lt;/label&gt;
+          &lt;div class="input-group"&gt;
+            &lt;span class="input-group-text"&gt;Rp&lt;/span&gt;
+            &lt;!-- step="1000" agar harga naik/turun per seribu --&gt;
+            &lt;input type="number" name="price" class="form-control"
+                   placeholder="0" min="1" step="1000" required&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class="mb-4"&gt;
+          &lt;label class="form-label fw-semibold"&gt;Stok&lt;/label&gt;
+          &lt;input type="number" name="stock" class="form-control"
+                 placeholder="0" min="0" required&gt;
+        &lt;/div&gt;
+        &lt;div class="d-flex gap-2"&gt;
+          &lt;button type="submit" class="btn btn-primary flex-fill"&gt;
+            &lt;i class="bi bi-save me-1"&gt;&lt;/i&gt;Simpan
+          &lt;/button&gt;
+          &lt;a href="/" class="btn btn-outline-secondary"&gt;Batal&lt;/a&gt;
+        &lt;/div&gt;
+      &lt;/form&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+{{end}}</code></pre>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-head"><span class="code-fname"><span class="dot"></span>templates/edit.html</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+        <pre><code class="language-html">{{template "base" .}}
+{{define "content"}}
+&lt;div class="row justify-content-center"&gt;
+  &lt;div class="col-md-6"&gt;
+    &lt;div class="card border-0 shadow-sm p-4"&gt;
+      &lt;h5 class="fw-bold mb-4"&gt;
+        &lt;i class="bi bi-pencil-square me-2 text-warning"&gt;&lt;/i&gt;Edit Produk
+      &lt;/h5&gt;
+      &lt;!-- POST ke /edit, data diteruskan dari handler sebagai Product --&gt;
+      &lt;form method="POST" action="/edit"&gt;
+        &lt;!-- Hidden input: simpan ID agar handler tahu produk mana yang diedit --&gt;
+        &lt;input type="hidden" name="id" value="{{.ID}}"&gt;
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label fw-semibold"&gt;Nama Produk&lt;/label&gt;
+          &lt;!-- value="{{.Name}}" mengisi input dengan data saat ini --&gt;
+          &lt;input type="text" name="name" value="{{.Name}}"
+                 class="form-control" required&gt;
+        &lt;/div&gt;
+        &lt;div class="mb-3"&gt;
+          &lt;label class="form-label fw-semibold"&gt;Harga (Rp)&lt;/label&gt;
+          &lt;div class="input-group"&gt;
+            &lt;span class="input-group-text"&gt;Rp&lt;/span&gt;
+            &lt;!-- printf "%.0f" memformat harga tanpa desimal --&gt;
+            &lt;input type="number" name="price"
+                   value="{{printf "%.0f" .Price}}"
+                   class="form-control" min="1" step="1000" required&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class="mb-4"&gt;
+          &lt;label class="form-label fw-semibold"&gt;Stok&lt;/label&gt;
+          &lt;input type="number" name="stock" value="{{.Stock}}"
+                 class="form-control" min="0" required&gt;
+        &lt;/div&gt;
+        &lt;div class="d-flex gap-2"&gt;
+          &lt;button type="submit" class="btn btn-warning flex-fill text-white"&gt;
+            &lt;i class="bi bi-check-lg me-1"&gt;&lt;/i&gt;Update
+          &lt;/button&gt;
+          &lt;a href="/" class="btn btn-outline-secondary"&gt;Batal&lt;/a&gt;
+        &lt;/div&gt;
+      &lt;/form&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+{{end}}</code></pre>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SEC 7 — MAIN
+    ══════════════════════════════════════ -->
+    <div class="section" id="s7">
+      <div class="sec-title">Router & <span class="hl">Main</span></div>
+      <div class="sec-sub">File main.go — entry point dan konfigurasi routing dengan penjelasan tiap baris</div>
+
+      <div class="anno-block">
+        <div class="anno-head"><span class="code-fname"><span class="dot"></span>main.go</span><button class="copy-btn" onclick="cpAnno(this)">Copy Kode</button></div>
+        <table class="anno-table">
+          <tr><td colspan="2" class="anno-section-row">PACKAGE & IMPORT</td></tr>
+          <tr><td class="anno-code-cell">package main</td><td class="anno-comment-cell">Setiap program Go yang bisa dijalankan harus punya package <b>main</b></td></tr>
+          <tr><td class="anno-code-cell">import (</td><td class="anno-comment-cell">Mulai blok import</td></tr>
+          <tr><td class="anno-code-cell">    "log"</td><td class="anno-comment-cell">Untuk mencetak pesan ke terminal</td></tr>
+          <tr><td class="anno-code-cell">    "net/http"</td><td class="anno-comment-cell">Paket HTTP standar Go untuk server web</td></tr>
+          <tr><td class="anno-code-cell">    "go-crud-mysql/config"</td><td class="anno-comment-cell">Paket koneksi database kita</td></tr>
+          <tr><td class="anno-code-cell">    "go-crud-mysql/handlers"</td><td class="anno-comment-cell">Paket handler/controller kita</td></tr>
+          <tr><td class="anno-code-cell">)</td><td class="anno-comment-cell">Tutup import</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">FUNGSI MAIN</td></tr>
+          <tr><td class="anno-code-cell">func main() {</td><td class="anno-comment-cell">Fungsi <b>main</b> = titik masuk program. Go akan menjalankan ini pertama kali.</td></tr>
+          <tr><td class="anno-code-cell">    config.InitDB()</td><td class="anno-comment-cell">Inisialisasi koneksi ke MySQL. Harus dipanggil sebelum handler berjalan.</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">SETUP ROUTER</td></tr>
+          <tr><td class="anno-code-cell">    mux := http.NewServeMux()</td><td class="anno-comment-cell"><ic>ServeMux</ic> adalah HTTP request multiplexer (router) bawaan Go — mencocokkan URL dengan handler</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">ROUTE: INDEX</td></tr>
+          <tr><td class="anno-code-cell">    mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {</td><td class="anno-comment-cell">Daftarkan handler untuk path "/". Gunakan fungsi anonim agar bisa tambah logika extra.</td></tr>
+          <tr><td class="anno-code-cell">        if r.URL.Path != "/" {</td><td class="anno-comment-cell">Go's ServeMux mencocokkan "/" untuk SEMUA path yang tidak dikenal. Cek eksplisit agar tidak salah route.</td></tr>
+          <tr><td class="anno-code-cell">            http.NotFound(w, r)</td><td class="anno-comment-cell">Kirim response 404 Not Found untuk path yang tidak dikenal</td></tr>
+          <tr><td class="anno-code-cell">            return</td><td class="anno-comment-cell">Hentikan, jangan panggil handler index</td></tr>
+          <tr><td class="anno-code-cell">        }</td><td class="anno-comment-cell">Tutup if</td></tr>
+          <tr><td class="anno-code-cell">        handlers.Index(w, r)</td><td class="anno-comment-cell">Delegate ke handler Index jika path benar-benar "/"</td></tr>
+          <tr><td class="anno-code-cell">    })</td><td class="anno-comment-cell">Tutup HandleFunc dan daftarkan ke router</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">ROUTE: CREATE</td></tr>
+          <tr><td class="anno-code-cell">    mux.HandleFunc("/create", func(w http.ResponseWriter, r *http.Request) {</td><td class="anno-comment-cell">Satu path "/create" menangani dua method berbeda</td></tr>
+          <tr><td class="anno-code-cell">        if r.Method == http.MethodPost {</td><td class="anno-comment-cell">Cek apakah request ini POST (submit form)</td></tr>
+          <tr><td class="anno-code-cell">            handlers.CreateProduct(w, r)</td><td class="anno-comment-cell">Jika POST: proses dan simpan data baru</td></tr>
+          <tr><td class="anno-code-cell">        } else {</td><td class="anno-comment-cell">Selain POST (biasanya GET saat buka halaman)</td></tr>
+          <tr><td class="anno-code-cell">            handlers.CreateForm(w, r)</td><td class="anno-comment-cell">Jika GET: tampilkan form kosong</td></tr>
+          <tr><td class="anno-code-cell">        }</td><td class="anno-comment-cell">Tutup if-else</td></tr>
+          <tr><td class="anno-code-cell">    })</td><td class="anno-comment-cell">Tutup HandleFunc create</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">ROUTE: EDIT</td></tr>
+          <tr><td class="anno-code-cell">    mux.HandleFunc("/edit", func(w http.ResponseWriter, r *http.Request) {</td><td class="anno-comment-cell">Sama seperti create: satu path, dua method</td></tr>
+          <tr><td class="anno-code-cell">        if r.Method == http.MethodPost {</td><td class="anno-comment-cell">POST = proses update data</td></tr>
+          <tr><td class="anno-code-cell">            handlers.UpdateProduct(w, r)</td><td class="anno-comment-cell">Panggil handler update</td></tr>
+          <tr><td class="anno-code-cell">        } else {</td><td class="anno-comment-cell">GET = tampilkan form edit dengan data saat ini</td></tr>
+          <tr><td class="anno-code-cell">            handlers.EditForm(w, r)</td><td class="anno-comment-cell">Panggil handler form edit</td></tr>
+          <tr><td class="anno-code-cell">        }</td><td class="anno-comment-cell">Tutup if-else</td></tr>
+          <tr><td class="anno-code-cell">    })</td><td class="anno-comment-cell">Tutup HandleFunc edit</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">ROUTE: DELETE</td></tr>
+          <tr><td class="anno-code-cell">    mux.HandleFunc("/delete", handlers.DeleteProduct)</td><td class="anno-comment-cell">Delete hanya menerima POST, langsung diarahkan ke handler. Validasi method dilakukan di dalam handler.</td></tr>
+
+          <tr><td colspan="2" class="anno-section-row">JALANKAN SERVER</td></tr>
+          <tr><td class="anno-code-cell">    log.Println("🚀 Server: http://localhost:8080")</td><td class="anno-comment-cell">Cetak pesan informatif agar developer tahu server sudah berjalan</td></tr>
+          <tr><td class="anno-code-cell">    log.Fatal(http.ListenAndServe(":8080", mux))</td><td class="anno-comment-cell"><ic>ListenAndServe</ic> menjalankan HTTP server di port 8080. <ic>log.Fatal</ic> cetak error dan hentikan program jika server gagal start.</td></tr>
+          <tr><td class="anno-code-cell">}</td><td class="anno-comment-cell">Tutup fungsi main</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SEC 8 — RUN & TEST
+    ══════════════════════════════════════ -->
+    <div class="section" id="s8">
+      <div class="sec-title">Jalankan & <span class="hl">Test</span></div>
+      <div class="sec-sub">Cara menjalankan dan memverifikasi semua fitur CRUD</div>
+
+      <h3 class="sub">Jalankan Aplikasi</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span class="code-fname"><span class="dot"></span>terminal</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+        <pre><code class="language-bash"># Pastikan MySQL berjalan terlebih dahulu!
+# macOS (Homebrew):  brew services start mysql
+# Linux:             sudo systemctl start mysql
+# Windows:           net start mysql
+
+# Masuk ke direktori project
+cd go-crud-mysql
+
+# Download semua dependency
+go mod tidy
+
+# Jalankan aplikasi
+go run main.go
+
+# Output yang diharapkan di terminal:
+# 2026/05/19 10:00:00 ✓ Koneksi MySQL berhasil
+# 2026/05/19 10:00:00 🚀 Server: http://localhost:8080</code></pre>
+      </div>
+
+      <div class="callout callout-warn">
+        <span class="callout-icon">⚠️</span>
+        <div><div class="callout-title">Jika error "connection refused"</div>
+        Berarti MySQL belum berjalan atau kredensial salah. Cek service MySQL dan sesuaikan <ic>user</ic>, <ic>password</ic>, <ic>host</ic> di <ic>config/db.go</ic>.</div>
+      </div>
+
+      <h3 class="sub">Checklist Testing CRUD</h3>
+      <div class="steps">
+        <div class="step-card"><div class="step-num">C</div><div><h5>CREATE</h5><p>Buka <ic>localhost:8080/create</ic> → isi form → Simpan → cek produk muncul di tabel</p></div></div>
+        <div class="step-card"><div class="step-num">R</div><div><h5>READ</h5><p>Buka <ic>localhost:8080</ic> → semua produk tampil → badge stok berwarna sesuai jumlah</p></div></div>
+        <div class="step-card"><div class="step-num">U</div><div><h5>UPDATE</h5><p>Klik ikon pensil → form terisi data lama → ubah → Update → perubahan tersimpan</p></div></div>
+        <div class="step-card"><div class="step-num">D</div><div><h5>DELETE</h5><p>Klik ikon sampah → muncul konfirmasi → OK → produk hilang dari tabel</p></div></div>
+      </div>
+
+      <h3 class="sub">Verifikasi di MySQL</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span class="code-fname"><span class="dot"></span>mysql CLI</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+        <pre><code class="language-sql">-- Cek semua data di tabel
+SELECT * FROM go_crud_db.products;
+
+-- Cek jumlah produk
+SELECT COUNT(*) as total FROM products;</code></pre>
+      </div>
+
+      <h3 class="sub">Build Binary Produksi</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span class="code-fname"><span class="dot"></span>terminal</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+        <pre><code class="language-bash"># Build executable
+go build -o app main.go
+
+# Jalankan executable
+./app          # Linux/Mac
+app.exe        # Windows
+
+# Cross-compile ke Linux (dari Windows/Mac)
+GOOS=linux GOARCH=amd64 go build -o app-linux main.go</code></pre>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SEC 9 — PREVIEW
+    ══════════════════════════════════════ -->
+    <div class="section" id="s9">
+      <div class="sec-title">Preview <span class="hl">Tampilan</span></div>
+      <div class="sec-sub">Simulasi antarmuka aplikasi Go CRUD + Bootstrap</div>
+
+      <div class="prev-frame">
+        <div class="prev-bar">
+          <div class="prev-dot" style="background:#ff5f56"></div>
+          <div class="prev-dot" style="background:#ffbd2e"></div>
+          <div class="prev-dot" style="background:#27c93f"></div>
+          <div class="prev-addr">localhost:8080 — Manajemen Produk</div>
+        </div>
+        <iframe srcdoc='<!DOCTYPE html>
+<html><head>
+<meta charset="UTF-8">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>body{background:#f8f9fa;}</style>
+</head><body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container"><a class="navbar-brand fw-bold" href="#"><i class="bi bi-box-seam me-2"></i>Manajemen Produk</a>
+  <a href="#" class="btn btn-light btn-sm ms-auto"><i class="bi bi-plus-lg me-1"></i>Tambah Produk</a></div>
+</nav>
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">Daftar Produk</h4>
+    <span class="badge bg-primary rounded-pill">5 produk</span>
+  </div>
+  <div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr><th>#</th><th>Nama Produk</th><th>Harga</th><th>Stok</th><th>Tanggal</th><th class="text-center">Aksi</th></tr></thead>
+        <tbody>
+          <tr><td class="text-muted">5</td><td class="fw-semibold">Headphone Sony WH1000XM5</td><td>Rp 4.500.000</td><td><span class="badge bg-success">18 pcs</span></td><td class="text-muted small">19 Mei 2026</td><td class="text-center"><a href="#" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i></a><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></td></tr>
+          <tr><td class="text-muted">4</td><td class="fw-semibold">Keyboard Mechanical Keychron K2</td><td>Rp 1.200.000</td><td><span class="badge bg-warning text-dark">7 pcs</span></td><td class="text-muted small">18 Mei 2026</td><td class="text-center"><a href="#" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i></a><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></td></tr>
+          <tr><td class="text-muted">3</td><td class="fw-semibold">Mouse Wireless Logitech MX Master</td><td>Rp 850.000</td><td><span class="badge bg-success">24 pcs</span></td><td class="text-muted small">17 Mei 2026</td><td class="text-center"><a href="#" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i></a><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></td></tr>
+          <tr><td class="text-muted">2</td><td class="fw-semibold">Monitor LG UltraWide 34"</td><td>Rp 7.800.000</td><td><span class="badge bg-danger">0 pcs</span></td><td class="text-muted small">16 Mei 2026</td><td class="text-center"><a href="#" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i></a><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></td></tr>
+          <tr><td class="text-muted">1</td><td class="fw-semibold">Laptop Asus ROG Zephyrus G14</td><td>Rp 22.500.000</td><td><span class="badge bg-success">3 pcs</span></td><td class="text-muted small">15 Mei 2026</td><td class="text-center"><a href="#" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i></a><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body></html>'></iframe>
+      </div>
+
+      <div class="callout callout-tip">
+        <span class="callout-icon">🎉</span>
+        <div><div class="callout-title">Selamat!</div>
+        Kamu telah berhasil membangun aplikasi CRUD Go + MySQL + Bootstrap dengan pemahaman penuh setiap baris kodenya!</div>
+      </div>
+
+      <h3 class="sub">Ringkasan Konsep Kunci</h3>
+      <div class="steps">
+        <div class="step-card"><div class="step-num">🔑</div><div><h5>Prepared Statement (<ic>?</ic>)</h5><p>Semua query pakai placeholder <ic>?</ic> bukan string concatenation — mencegah SQL Injection</p></div></div>
+        <div class="step-card"><div class="step-num">🔑</div><div><h5>defer rows.Close()</h5><p>Selalu tutup rows setelah query untuk membebaskan koneksi ke pool</p></div></div>
+        <div class="step-card"><div class="step-num">🔑</div><div><h5>Post-Redirect-Get</h5><p>Setelah POST (create/update/delete), selalu redirect — mencegah form disubmit ulang saat refresh</p></div></div>
+        <div class="step-card"><div class="step-num">🔑</div><div><h5>Connection Pool</h5><p><ic>SetMaxOpenConns</ic> & <ic>SetMaxIdleConns</ic> mengontrol efisiensi koneksi ke MySQL</p></div></div>
+      </div>
+    </div>
+
+    <!-- NAV BUTTONS -->
+    <div class="nav-btns">
+      <button class="btn-p" id="btnP" onclick="prev()" disabled>← Sebelumnya</button>
+      <button class="btn-n" id="btnN" onclick="next()">Selanjutnya →</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+const LABELS = [
+  'Pengenalan & Setup','Struktur Project','Konfigurasi MySQL',
+  'Database / Koneksi','Model & Query SQL','Handler (Controller)',
+  'Template HTML','Router & Main','Jalankan & Test','Preview Tampilan'
+];
+const secs = document.querySelectorAll('.section');
+const navItems = document.querySelectorAll('.nav-item');
+let cur = 0;
+
+// Build progress
+const prog = document.getElementById('prog');
+secs.forEach((_,i) => {
+  const d = document.createElement('div');
+  d.className = 'prog-seg' + (i===0?' active':'');
+  d.id = 'ps'+i;
+  prog.appendChild(d);
+});
+
+function go(i) {
+  secs[cur].classList.remove('active');
+  navItems[cur].classList.remove('active');
+  document.getElementById('ps'+cur).className = 'prog-seg done';
+  cur = i;
+  secs[cur].classList.add('active');
+  navItems[cur].classList.add('active');
+  document.getElementById('ps'+cur).className = 'prog-seg active';
+  document.getElementById('sec-label').textContent = LABELS[i];
+  document.getElementById('btnP').disabled = i===0;
+  document.getElementById('btnN').disabled = i===secs.length-1;
+  window.scrollTo({top:0,behavior:'smooth'});
+  hljs.highlightAll();
+}
+function next() { if(cur<secs.length-1) go(cur+1); }
+function prev() { if(cur>0) go(cur-1); }
+
+// Copy normal code block
+function cp(btn) {
+  const code = btn.closest('.code-wrap').querySelector('code');
+  navigator.clipboard.writeText(code.innerText).then(()=>{
+    btn.textContent='Copied!'; btn.style.background='var(--green)'; btn.style.color='#fff';
+    setTimeout(()=>{ btn.textContent='Copy'; btn.style.background=''; btn.style.color=''; }, 2000);
+  });
+}
+
+// Copy annotated block — hanya kolom kode
+function cpAnno(btn) {
+  const rows = btn.closest('.anno-block').querySelectorAll('.anno-code-cell');
+  const lines = [];
+  rows.forEach(td => {
+    const txt = td.textContent.trim();
+    if(txt && !td.closest('tr').querySelector('.anno-section-row')) lines.push(txt);
+  });
+  navigator.clipboard.writeText(lines.join('\n')).then(()=>{
+    btn.textContent='Copied!'; btn.style.background='var(--green)'; btn.style.color='#fff';
+    setTimeout(()=>{ btn.textContent='Copy Kode'; btn.style.background=''; btn.style.color=''; }, 2000);
+  });
+}
+
+hljs.highlightAll();
+</script>
+</body>
+</html>
